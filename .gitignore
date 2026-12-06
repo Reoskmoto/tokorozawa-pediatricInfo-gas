@@ -1,0 +1,23 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment / Secrets (絶対にコミットしない)
+.env
+.env.*
+.clasp.json
+.clasprc.json
+*.key
+*.pem
+
+# clasp / Node.js
+node_modules/
+npm-debug.log*
+*.log
+
+# Local test artifacts (検証用ダウンロードPDF等)
+*.pdf
+tmp/
+scratch/
