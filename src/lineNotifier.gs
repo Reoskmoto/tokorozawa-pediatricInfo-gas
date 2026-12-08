@@ -782,6 +782,8 @@ function sendLineReplyMessages_(replyToken, messages) {
 
 /**
  * LINE Webhook ペイロードを解析し、返信すべきアクション一覧を返す（純粋関数）。
+ * 友だち追加（follow）時は案内テキスト＋最新号 Flex Message、
+ * メッセージ受信（message）時は最新号 Flex Message（または ID確認）を返す。
  *
  * @param {Object} webhookJson LINE Webhook の JSON オブジェクト
  * @param {Object|null} latestData スプレッドシート保存済みの最新医療情報データ
@@ -793,14 +795,44 @@ function buildLineWebhookReplies_(webhookJson, latestData) {
 
   for (let i = 0; i < events.length; i++) {
     const ev = events[i];
-    if (!ev || ev.type !== "message" || !ev.replyToken) {
+    if (!ev || !ev.replyToken) {
       continue;
     }
     // LINE Developers コンソール「検証」ボタン送信時のダミートークンはスキップ
     if (/^(0{32}|f{32})$/i.test(String(ev.replyToken).trim())) {
       continue;
     }
-    if (!ev.message || ev.message.type !== "text") {
+
+    // 友だち追加・ブロック解除イベント：案内メッセージ＋最新号を即時返信
+    if (ev.type === "follow") {
+      if (latestData) {
+        replies.push({
+          replyToken: ev.replyToken,
+          messages: [
+            {
+              type: "text",
+              text:
+                "友だち追加ありがとうございます！\n毎月1〜5日に「広報ところざわ」最新の小児科休日・急患診療をお届けします。\nいつでもこのトークへメッセージを送ると最新号を確認できます。",
+            },
+            buildMonthlyFlexMessage_(latestData),
+          ],
+        });
+      } else {
+        replies.push({
+          replyToken: ev.replyToken,
+          messages: [
+            {
+              type: "text",
+              text:
+                "友だち追加ありがとうございます！\n毎月1〜5日に「広報ところざわ」最新の小児科休日・急患診療をお届けします。\n（※現在、最新号データは準備中です。登録後にメッセージを送ると確認できます）",
+            },
+          ],
+        });
+      }
+      continue;
+    }
+
+    if (ev.type !== "message" || !ev.message || ev.message.type !== "text") {
       continue;
     }
 
